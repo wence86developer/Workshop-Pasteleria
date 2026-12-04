@@ -1,0 +1,168 @@
+// Prisma Schema for Analia Pasteleria
+// Database: SQLite (lightweight, no external service needed)
+// Run: npx prisma migrate dev --name init
+// Run: npx prisma db seed
+
+datasource db {
+  provider = "sqlite"
+  url      = "file:./dev.db"
+}
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+/// Product catalog — cakes, cupcakes, tarts, wedding cakes, cold sandwiches
+model Product {
+  id          Int         @id @default(autoincrement())
+  name        String
+  description String
+  ingredients String      // Stored as JSON array string: '["flour","sugar","eggs"]'
+  price       Float
+  image       String      // URL or path to product image
+  category    String      // "cakes" | "cupcakes" | "tarts" | "wedding" | "cold-sandwiches"
+  stock       Int         @default(10)
+  isActive    Boolean     @default(true)
+  createdAt   DateTime    @default(now())
+  orderItems  OrderItem[]
+}
+
+/// Customer reviews — name, star rating, and comment
+model Review {
+  id        Int      @id @default(autoincrement())
+  name      String
+  rating    Int      // 1 to 5 stars
+  comment   String
+  createdAt DateTime @default(now())
+}
+
+/// Gallery images — organized by category, with like counters
+model GalleryImage {
+  id        Int      @id @default(autoincrement())
+  src       String   // URL or path to the image
+  alt       String   // Alt text for accessibility
+  category  String   // "cakes" | "cakes-decorados" | "wedding" | "cupcakes" | "tarts" | "muffins" | "desserts" | "dessert-tables" | "cold-sandwiches"
+  likes     Int      @default(0)
+  createdAt DateTime @default(now())
+}
+
+/// Customer orders — includes customer info + delivery method
+model Order {
+  id             Int         @id @default(autoincrement())
+  firstName      String
+  lastName       String
+  address        String
+  phone          String
+  email          String
+  deliveryMethod String      // "pickup" | "shipping"
+  total          Float
+  status         String      @default("pending") // "pending" | "in_preparation" | "ready_for_pickup" | "shipped" | "delivered" | "cancelled"
+  notes          String?
+  items          OrderItem[]
+  createdAt      DateTime    @default(now())
+  updatedAt      DateTime    @updatedAt
+}
+
+/// Order line items — links products to orders with quantity and price snapshot
+model OrderItem {
+  id        Int     @id @default(autoincrement())
+  orderId   Int
+  productId Int
+  quantity  Int
+  price     Float   // Price at time of order (snapshot)
+  order     Order   @relation(fields: [orderId], references: [id])
+  product   Product @relation(fields: [productId], references: [id])
+}
+
+/// Admin & staff users with role-based access control
+model User {
+  id           Int       @id @default(autoincrement())
+  name         String
+  email        String    @unique
+  passwordHash String
+  role         String    @default("order_manager") // "admin" | "editor" | "author" | "order_manager"
+  isActive     Boolean   @default(true)
+  articles     Article[]
+  createdAt    DateTime  @default(now())
+  updatedAt    DateTime  @updatedAt
+}
+
+/// CMS Articles / Blog / Promotional posts with SEO metadata
+model Article {
+  id             Int       @id @default(autoincrement())
+  title          String
+  slug           String    @unique
+  excerpt        String    @default("")
+  content        String
+  status         String    @default("draft") // "draft" | "published" | "archived"
+  category       String    @default("Novedades")
+  tags           String    @default("[]") // JSON array string
+  featuredImage  String    @default("")
+  seoTitle       String    @default("")
+  seoDescription String    @default("")
+  seoKeywords    String    @default("")
+  authorId       Int
+  author         User      @relation(fields: [authorId], references: [id])
+  publishedAt    DateTime?
+  createdAt      DateTime  @default(now())
+  updatedAt      DateTime  @updatedAt
+}
+
+/// Uploaded media library items
+model MediaItem {
+  id           Int      @id @default(autoincrement())
+  filename     String
+  originalName String
+  url          String
+  mimeType     String
+  size         Int
+  alt          String   @default("")
+  createdAt    DateTime @default(now())
+}
+
+/// Contact & event reservation messages from the public ContactSection
+model ContactMessage {
+  id         Int      @id @default(autoincrement())
+  name       String
+  email      String
+  phone      String   @default("")
+  eventType  String
+  message    String
+  status     String   @default("unread") // "unread" | "read" | "responded"
+  adminNotes String   @default("")
+  createdAt  DateTime @default(now())
+  updatedAt  DateTime @updatedAt
+}
+
+/// Key-value site settings (institutional texts, contact info, hours, SEO)
+model SiteSetting {
+  key       String   @id
+  value     String
+  group     String   @default("general") // "general" | "contact" | "content" | "seo"
+  updatedAt DateTime @updatedAt
+}
+
+/// Home page slider & special promotional banners
+model PromotionBanner {
+  id         Int      @id @default(autoincrement())
+  title      String
+  subtitle   String   @default("")
+  imageUrl   String
+  linkUrl    String   @default("/shop")
+  buttonText String   @default("Ver más")
+  isActive   Boolean  @default(true)
+  sortOrder  Int      @default(0)
+  createdAt  DateTime @default(now())
+}
+
+/// Audit log for admin dashboard activity tracking
+model ActivityLog {
+  id        Int      @id @default(autoincrement())
+  userId    Int?
+  userName  String
+  action    String   // "create" | "update" | "delete" | "status_change" | "login"
+  entity    String   // "product" | "order" | "article" | "media" | "contact" | "settings" | "user" | "promotion"
+  entityId  String?
+  details   String
+  createdAt DateTime @default(now())
+}

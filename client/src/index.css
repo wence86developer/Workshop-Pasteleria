@@ -1,0 +1,62 @@
+/**
+ * Global Styles for Analia Pasteleria
+ *
+ * Imports Inter from Google Fonts, sets up Tailwind directives,
+ * and defines reusable animation & hover utilities.
+ */
+
+@import url("https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap");
+
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+  /* Smooth scrolling for anchor links and back-to-top */
+  html {
+    scroll-behavior: smooth;
+  }
+
+  /* Default typography and primary pastel pink background */
+  body {
+    @apply font-inter bg-pastel-pink text-gray-800 antialiased;
+  }
+}
+
+@layer components {
+  /* Button hover effect — expands slightly and shows a pink drop shadow */
+  .btn-hover-pink {
+    @apply transition-all duration-300 hover:scale-105 hover:shadow-[0_4px_20px_rgba(244,143,177,0.5)];
+  }
+
+  /* Card hover effect — subtle lift and noticeable shadow */
+  .card-hover-lift {
+    @apply transition-all duration-300 hover:shadow-xl;
+  }
+
+  /* Rich HTML article body typography */
+  .article-content h2 {
+    @apply text-xl sm:text-2xl font-bold text-gray-900 mt-6 mb-3;
+  }
+  .article-content h3 {
+    @apply text-lg sm:text-xl font-semibold text-gray-900 mt-5 mb-2;
+  }
+  .article-content p {
+    @apply text-base text-gray-700 leading-relaxed mb-4;
+  }
+  .article-content ul {
+    @apply list-disc pl-6 space-y-1.5 mb-4 text-gray-700;
+  }
+  .article-content ol {
+    @apply list-decimal pl-6 space-y-1.5 mb-4 text-gray-700;
+  }
+  .article-content blockquote {
+    @apply border-l-4 border-rose bg-pastel-pink/50 px-4 py-3 rounded-r-lg italic text-gray-700 my-4;
+  }
+  .article-content a {
+    @apply text-rose underline hover:text-gold-dark transition-colors;
+  }
+  .article-content img {
+    @apply rounded-xl max-w-full h-auto my-4 shadow-sm border border-blush/30;
+  }
+}
