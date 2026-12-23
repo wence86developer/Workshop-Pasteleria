@@ -1,5 +1,12 @@
 import React, { useEffect, useState } from "react";
-import { Eye, Search, Truck, PackageCheck, Clock } from "lucide-react";
+import {
+  Eye,
+  Search,
+  Truck,
+  PackageCheck,
+  Clock,
+  CheckCircle2,
+} from "lucide-react";
 import { fetchOrders, updateOrderStatus } from "../../services/adminApi";
 import { OrderRecord, OrderStatus } from "../../types";
 import { Button } from "../../components/ui/button";
@@ -253,45 +260,48 @@ export const OrdersPage: React.FC = () => {
               <p className="text-xs font-semibold text-gray-700 mb-2.5">
                 Actualizar estado del pedido:
               </p>
+              {/* Status buttons: the active status remains highlighted with the same color as the hover state (bg-blush/20) */}
               <div className="flex flex-wrap gap-2">
-                <Button
-                  size="sm"
-                  variant="outline"
-                  onClick={() =>
-                    handleStatusChange(selected.id, "in_preparation")
-                  }
-                  className="gap-1.5 text-xs"
-                >
-                  <Clock size={14} />
-                  En preparación
-                </Button>
-                <Button
-                  size="sm"
-                  variant="outline"
-                  onClick={() =>
-                    handleStatusChange(selected.id, "ready_for_pickup")
-                  }
-                  className="gap-1.5 text-xs"
-                >
-                  <PackageCheck size={14} />
-                  Listo para retirar
-                </Button>
-                <Button
-                  size="sm"
-                  variant="outline"
-                  onClick={() => handleStatusChange(selected.id, "shipped")}
-                  className="gap-1.5 text-xs"
-                >
-                  <Truck size={14} />
-                  Marcar Enviado
-                </Button>
-                <Button
-                  size="sm"
-                  onClick={() => handleStatusChange(selected.id, "delivered")}
-                  className="gap-1.5 text-xs"
-                >
-                  Marcar Entregado
-                </Button>
+                {[
+                  {
+                    status: "in_preparation" as OrderStatus,
+                    label: "En preparación",
+                    icon: <Clock size={14} />,
+                  },
+                  {
+                    status: "ready_for_pickup" as OrderStatus,
+                    label: "Listo para retirar",
+                    icon: <PackageCheck size={14} />,
+                  },
+                  {
+                    status: "shipped" as OrderStatus,
+                    label: "Marcar Enviado",
+                    icon: <Truck size={14} />,
+                  },
+                  {
+                    status: "delivered" as OrderStatus,
+                    label: "Marcar Entregado",
+                    icon: <CheckCircle2 size={14} />,
+                  },
+                ].map((btn) => {
+                  const isActive = selected.status === btn.status;
+                  return (
+                    <Button
+                      key={btn.status}
+                      size="sm"
+                      variant="outline"
+                      onClick={() => handleStatusChange(selected.id, btn.status)}
+                      className={`gap-1.5 text-xs ${
+                        isActive
+                          ? "bg-blush/20 border-rose text-rose font-semibold shadow-[0_4px_20px_rgba(244,143,177,0.4)]"
+                          : ""
+                      }`}
+                    >
+                      {btn.icon}
+                      {btn.label}
+                    </Button>
+                  );
+                })}
               </div>
             </div>
           </div>

@@ -7,9 +7,11 @@
 import React from "react";
 import { Link } from "react-router-dom";
 import { Mail, Phone, MapPin, Heart } from "lucide-react";
-import { BAKERY_INFO } from "../../data/placeholders";
+import { useSiteSettings } from "../../context/SiteSettingsContext";
 
 export const Footer: React.FC = () => {
+  const { settings } = useSiteSettings();
+  const [firstWord, ...restWords] = settings.bakery_name.split(" ");
   return (
     <footer className="bg-white border-t border-blush/50 text-gray-700">
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-14">
@@ -17,7 +19,12 @@ export const Footer: React.FC = () => {
           {/* Brand & Elegant Message */}
           <div>
             <h3 className="text-2xl font-bold text-gray-900 mb-3">
-              Analia <span className="text-rose font-light">Pasteleria</span>
+              {firstWord}{" "}
+              {restWords.length > 0 && (
+                <span className="text-rose font-light">
+                  {restWords.join(" ")}
+                </span>
+              )}
             </h3>
             <p className="text-sm text-gray-600 leading-relaxed mb-4">
               Endulzamos tus momentos más especiales con pastelería artesanal de autor,
@@ -98,24 +105,24 @@ export const Footer: React.FC = () => {
               <li className="flex items-center gap-2.5">
                 <Mail size={16} className="text-rose shrink-0" />
                 <a
-                  href={`mailto:${BAKERY_INFO.email}`}
+                  href={`mailto:${settings.email}`}
                   className="hover:text-rose transition-colors"
                 >
-                  {BAKERY_INFO.email}
+                  {settings.email}
                 </a>
               </li>
               <li className="flex items-center gap-2.5">
                 <Phone size={16} className="text-rose shrink-0" />
                 <a
-                  href={`tel:${BAKERY_INFO.phone.replace(/\s+/g, "")}`}
+                  href={`tel:${settings.phone.replace(/\s+/g, "")}`}
                   className="hover:text-rose transition-colors"
                 >
-                  {BAKERY_INFO.phone}
+                  {settings.phone}
                 </a>
               </li>
               <li className="flex items-start gap-2.5">
                 <MapPin size={16} className="text-rose shrink-0 mt-0.5" />
-                <span>{BAKERY_INFO.address}</span>
+                <span>{settings.address}</span>
               </li>
             </ul>
           </div>

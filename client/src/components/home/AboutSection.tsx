@@ -7,9 +7,11 @@
 import React from "react";
 import { Sparkles, Leaf, Award } from "lucide-react";
 import { BAKERY_INFO } from "../../data/placeholders";
+import { useSiteSettings } from "../../context/SiteSettingsContext";
 import { useScrollReveal } from "../../hooks/useScrollReveal";
 
 export const AboutSection: React.FC = () => {
+  const { settings } = useSiteSettings();
   const titleRef = useScrollReveal<HTMLHeadingElement>({
     origin: "left",
     distance: "70px",
@@ -33,22 +35,12 @@ export const AboutSection: React.FC = () => {
               ref={titleRef}
               className="text-3xl sm:text-4xl font-bold text-gray-900 mb-6"
             >
-              Emociones en un bocado
+              {settings.about_title}
             </h2>
 
             <div ref={textRef} className="space-y-4 text-gray-700 leading-relaxed">
-              <p>
-                En <strong>Analia Pasteleria</strong>, creemos que cada celebración merece
-                un dulce inolvidable. Fundada por la chef pastelera <strong>Analía</strong>,
-                nuestra cocina combina técnicas clásicas de la pastelería francesa con la
-                calidez de las recetas familiares.
-              </p>
-              <p>
-                Trabajamos exclusivamente con materias primas nobles, ingredientes naturales y productos de estación. 
-                Respetamos los tiempos lentos de cada proceso artesanal para lograr texturas sutiles, 
-                aromas puros y combinaciones equilibradas. 
-                Cada creación nace con un propósito claro transformar ingredientes puros y nobles en una experiencia capaz de detener el tiempo y el disfrute genuino.
-              </p>
+              <p>{settings.about_text_1}</p>
+              <p>{settings.about_text_2}</p>
               <p>
                 Abrí la puerta a sabores reales y descubrí una nueva forma de disfrutar lo dulce.
               </p>
@@ -94,7 +86,9 @@ export const AboutSection: React.FC = () => {
               <p className="text-xs uppercase tracking-widest text-gold-dark font-semibold">
                 Chef Pastelera
               </p>
-              <p className="text-lg font-bold text-gray-900">Analia Guzmán</p>
+              <p className="text-lg font-bold text-gray-900">
+                {settings.chef_name}
+              </p>
             </div>
           </div>
         </div>

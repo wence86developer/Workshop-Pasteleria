@@ -9,6 +9,7 @@ import {
   ArticleRecord,
   ContactMessage,
   DashboardSummary,
+  GalleryImage,
   MediaItem,
   OrderRecord,
   OrderStatus,
@@ -66,6 +67,32 @@ export async function loginAdmin(email: string, password: string) {
 export async function fetchCurrentUser() {
   const res = await adminClient.get<{ user: AdminUser }>("/auth/me");
   return res.data.user;
+}
+
+/** Sends a password recovery request to email a random 6-digit code. */
+export async function requestPasswordRecovery(email: string) {
+  const res = await adminClient.post<{ message: string }>(
+    "/auth/forgot-password",
+    { email }
+  );
+  return res.data;
+}
+
+/** Verifies the 6-digit recovery code and returns a JWT + user profile. */
+export async function verifyRecoveryCode(email: string, code: string) {
+  const res = await adminClient.post<{ token: string; user: AdminUser }>(
+    "/auth/verify-recovery-code",
+    { email, code }
+  );
+  return res.data;
+}
+
+/** Updates the currently authenticated user's password from /admin/settings. */
+export async function updateOwnPassword(newPassword: string) {
+  const res = await adminClient.put<{ message: string }>("/auth/password", {
+    newPassword,
+  });
+  return res.data;
 }
 
 // Dashboard
@@ -319,5 +346,51 @@ export async function fetchDbTableRows(
     limit: number;
     rows: Record<string, unknown>[];
   }>(`/admin/db/tables/${tableName}`, { params: { page, limit } });
+  return res.data;
+}
+
+// Admin Gallery Management (Photos & Videos — Admin only)
+export async function fetchAdminGallery(category?: string) {
+  const res = await adminClient.get<GalleryImage[]>("/gallery", {
+    params: category && category !== "all" ? { category } : undefined,
+  });
+  return res.data;
+}
+
+export async function uploadGalleryFiles(
+  files: File[],
+  category: string,
+  alt: string
+) {
+  const formData = new FormData();
+  formData.append("category", category);
+  formData.append("alt", alt);
+  files.forEach((file) => formData.append("files", file));
+  const res = await adminClient.post<GalleryImage[]>(
+    "/gallery/upload",
+    formData,
+    {
+      headers: { "Content-Type": "multipart/form-data" },
+      timeout: 60000,
+    }
+  );
+  return res.data;
+}
+
+export async function updateGalleryItem(
+  id: number,
+  payload: {
+    alt?: string;
+    category?: string;
+    src?: string;
+    mediaType?: "image" | "video";
+  }
+) {
+  const res = await adminClient.put<GalleryImage>(`/gallery/${id}`, payload);
+  return res.data;
+}
+
+export async function deleteGalleryItem(id: number) {
+  const res = await adminClient.delete(`/gallery/${id}`);
   return res.data;
 }

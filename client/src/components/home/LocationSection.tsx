@@ -7,9 +7,11 @@
 import React from "react";
 import { MapPin, Clock } from "lucide-react";
 import { BAKERY_INFO } from "../../data/placeholders";
+import { useSiteSettings } from "../../context/SiteSettingsContext";
 import { useScrollReveal } from "../../hooks/useScrollReveal";
 
 export const LocationSection: React.FC = () => {
+  const { settings } = useSiteSettings();
   const titleRef = useScrollReveal<HTMLHeadingElement>({
     origin: "left",
     distance: "70px",
@@ -50,14 +52,14 @@ export const LocationSection: React.FC = () => {
                 <MapPin className="text-rose shrink-0 mt-0.5" size={20} />
                 <div>
                   <h3 className="font-semibold text-gray-900">Dirección</h3>
-                  <p className="text-sm text-gray-600">{BAKERY_INFO.address}</p>
+                  <p className="text-sm text-gray-600">{settings.address}</p>
                 </div>
               </div>
               <div className="flex items-start gap-3">
                 <Clock className="text-rose shrink-0 mt-0.5" size={20} />
                 <div>
                   <h3 className="font-semibold text-gray-900">Horarios de Atención</h3>
-                  <p className="text-sm text-gray-600">{BAKERY_INFO.hours}</p>
+                  <p className="text-sm text-gray-600">{settings.hours}</p>
                 </div>
               </div>
             </div>
@@ -66,8 +68,8 @@ export const LocationSection: React.FC = () => {
           {/* Interactive Map */}
           <div className="rounded-lg overflow-hidden shadow-md border border-blush/40 min-h-[360px]">
             <iframe
-              title="Mapa de ubicación de Analia Pasteleria"
-              src={BAKERY_INFO.mapEmbedUrl}
+              title={`Mapa de ubicación de ${settings.bakery_name}`}
+              src={settings.map_embed_url}
               width="100%"
               height="100%"
               style={{ border: 0, minHeight: "360px" }}

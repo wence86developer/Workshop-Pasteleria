@@ -41,9 +41,9 @@ async function buildServer() {
     allowedHeaders: ["Content-Type", "Authorization"],
   });
 
-  // Multipart file upload support (up to 10 MB per file)
+  // Multipart file upload support (up to 50 MB per file for photos & videos)
   await fastify.register(multipart, {
-    limits: { fileSize: 10 * 1024 * 1024 },
+    limits: { fileSize: 50 * 1024 * 1024 },
   });
 
   const uploadsDir = path.join(__dirname, "../uploads");

@@ -1,8 +1,16 @@
 /**
  * Products API Routes
- * 
+ *
  * GET /api/products          — List all products (optional ?category= filter)
  * GET /api/products/:id      — Get a single product by ID
+ * POST /api/products         — Create a product (supports up to 2 images: `image` & `image2`)
+ * PUT /api/products/:id      — Update a product
+ * DELETE /api/products/:id   — Delete or soft-deactivate a product
+ *
+ * Image Storage Note:
+ * - Uploaded product images are stored on disk in `server/uploads/` via
+ *   `POST /api/media/upload` and served statically at `/uploads/<filename>`.
+ * - Static fallback images are stored in `client/public/img/`.
  */
 
 import { FastifyInstance } from "fastify";
@@ -85,6 +93,7 @@ export async function productsRoutes(fastify: FastifyInstance) {
         ingredients?: string[];
         price: number;
         image: string;
+        image2?: string;
         category: string;
         stock?: number;
         isActive?: boolean;
@@ -104,6 +113,7 @@ export async function productsRoutes(fastify: FastifyInstance) {
             ingredients: JSON.stringify(body.ingredients || []),
             price: Number(body.price),
             image: body.image || "/img/torta0.png",
+            image2: body.image2 ? body.image2.trim() : "",
             category: body.category,
             stock: body.stock !== undefined ? Number(body.stock) : 10,
             isActive: body.isActive ?? true,
@@ -144,6 +154,7 @@ export async function productsRoutes(fastify: FastifyInstance) {
         ingredients: string[];
         price: number;
         image: string;
+        image2: string;
         category: string;
         stock: number;
         isActive: boolean;
@@ -162,6 +173,7 @@ export async function productsRoutes(fastify: FastifyInstance) {
               : {}),
             ...(body.price !== undefined ? { price: Number(body.price) } : {}),
             ...(body.image !== undefined ? { image: body.image } : {}),
+            ...(body.image2 !== undefined ? { image2: body.image2.trim() } : {}),
             ...(body.category !== undefined ? { category: body.category } : {}),
             ...(body.stock !== undefined ? { stock: Number(body.stock) } : {}),
             ...(body.isActive !== undefined ? { isActive: body.isActive } : {}),
@@ -198,14 +210,24 @@ export async function productsRoutes(fastify: FastifyInstance) {
     { preHandler: [authenticate, requireRole("admin", "editor")] },
     async (request, reply) => {
       const { id } = request.params as { id: string };
+      const { force } = request.query as { force?: string };
       const productId = parseInt(id, 10);
 
       try {
+        const existing = await prisma.product.findUnique({
+          where: { id: productId },
+        });
+        if (!existing) {
+          return reply.status(404).send({ error: "Producto no encontrado." });
+        }
+
         const orderItemCount = await prisma.orderItem.count({
           where: { productId },
         });
-        if (orderItemCount > 0) {
-          // Soft-deactivate if referenced by existing orders
+
+        // First delete on an active product with historical orders: soft-deactivate it.
+        // If already hidden (isActive === false) or force=true, delete permanently.
+        if (orderItemCount > 0 && existing.isActive && force !== "true") {
           await prisma.product.update({
             where: { id: productId },
             data: { isActive: false },
@@ -220,13 +242,16 @@ export async function productsRoutes(fastify: FastifyInstance) {
           });
           return reply.send({
             message:
-              "El producto tiene pedidos históricos y fue desactivado de la tienda.",
+              "El producto tiene pedidos históricos y fue ocultado de la tienda. Presioná eliminar nuevamente para borrarlo definitivamente.",
             softDeleted: true,
           });
         }
 
-        const deleted = await prisma.product.delete({
-          where: { id: productId },
+        const deleted = await prisma.$transaction(async (tx) => {
+          if (orderItemCount > 0) {
+            await tx.orderItem.deleteMany({ where: { productId } });
+          }
+          return tx.product.delete({ where: { id: productId } });
         });
 
         await logActivity({

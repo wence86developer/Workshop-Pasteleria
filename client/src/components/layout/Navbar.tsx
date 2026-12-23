@@ -12,6 +12,7 @@ import { Link, useLocation, useNavigate } from "react-router-dom";
 import { Menu, Search, ShoppingBag, User } from "lucide-react";
 import { useScrollPosition } from "../../hooks/useScrollPosition";
 import { useCart } from "../../context/CartContext";
+import { useSiteSettings } from "../../context/SiteSettingsContext";
 import { cn } from "../../lib/utils";
 import { Badge } from "../ui/badge";
 import { Sheet } from "../ui/sheet";
@@ -33,6 +34,8 @@ export const Navbar: React.FC = () => {
   const location = useLocation();
   const navigate = useNavigate();
   const { itemCount, openCart } = useCart();
+  const { settings } = useSiteSettings();
+  const [brandFirst, ...brandRest] = settings.bakery_name.split(" ");
 
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [searchOpen, setSearchOpen] = useState(false);
@@ -118,7 +121,12 @@ export const Navbar: React.FC = () => {
               isSolid ? "text-gray-900" : "text-white drop-shadow-sm"
             )}
           >
-            Analia <span className="text-rose font-light">Pasteleria</span>
+            {brandFirst}{" "}
+            {brandRest.length > 0 && (
+              <span className="text-rose font-light">
+                {brandRest.join(" ")}
+              </span>
+            )}
           </Link>
 
           {/* Desktop Center Navigation Links */}

@@ -15,7 +15,6 @@ export const GALLERY_CATEGORIES = [
   { id: "wedding", label: "Tortas de Boda" },
   { id: "cupcakes", label: "Cupcakes" },
   { id: "tarts", label: "Tartas" },
-  { id: "muffins", label: "Muffins" },
   { id: "desserts", label: "Postres" },
   { id: "dessert-tables", label: "Mesas Dulces" },
   { id: "cold-sandwiches", label: "Sándwiches Fríos" },
@@ -25,8 +24,10 @@ export const GALLERY_CATEGORIES = [
 export const SHOP_CATEGORIES = [
   { id: "all", label: "Todos" },
   { id: "cakes", label: "Tortas" },
+  { id: "cakes-decorados", label: "Marquises" },
   { id: "cupcakes", label: "Cupcakes" },
   { id: "desserts", label: "Postres" },
+  { id: "brownies-decorados", label: "Brownies Especiales" },
   { id: "tarts", label: "Tartas" },
   { id: "cold-sandwiches", label: "Sándwiches Fríos" },
 ] as const;
@@ -34,14 +35,14 @@ export const SHOP_CATEGORIES = [
 /** Bakery contact & location info (PLACEHOLDER — replace with real info) */
 export const BAKERY_INFO = {
   name: "Analia Guzmán",
-  email: "info@analiapasteleria.com",
-  phone: "+54 3834 04-3554",
-  whatsappNumber: "+54 3834 04-3554",
+  email: "wence86garcia@gmail.com",
+  phone: "+54 11 5867 9980",
+  whatsappNumber: "+54 11 5867 9980",
   address: "Av. Presidente Castillo 1518, San Fernando Valle Catamarca, Catamarca",
   hours: "Martes a Sabados: 9:00 hs - 20:00 hs",
   // PLACEHOLDER image for About Us chef portrait
   chefImage:
-    "https://images.unsplash.com/photo-1556910103-1c02745aae4d?auto=format&fit=crop&w=800&q=80",
+    "/img/analia.jpeg",
   // PLACEHOLDER image for Bakery storefront in Location section
   storefrontImage:
     "/img/local.jpg",
@@ -57,20 +58,22 @@ export const FALLBACK_PRODUCTS: Product[] = [
     name: "Torta Red Velvet Clásica",
     description:
       "Bizcochuelo aterciopelado de cacao suave relleno con frosting artesanal de queso crema.",
-    ingredients: ["Harina orgánica", "Cacao amargo", "Queso crema", "Manteca", "Vainilla natural"],
-    price: 42.00,
+    ingredients: ["Harina orgánica", "Cacao amargo", "Queso crema", "Azúcar", "Manteca", "Vainilla natural"],
+    price: 40.00,
     image:
-      "https://images.unsplash.com/photo-1586788680434-30d324b2d46f?auto=format&fit=crop&w=800&q=80",
+      "/img/torta11.jpg",
     category: "cakes",
   },
   {
     id: 2,
-    name: "Caja x6 Cupcakes de Rosa & Vainilla",
-    description: "Delicados cupcakes de vainilla con buttercream de merengue suizo.",
+    name: "Caja x6 Cupcakes de Oreo",
+    description: "Delicados cupcakes de chocolate con buttercream de merengue suizo y galleta oreo.",
     ingredients: ["Manteca", "Azúcar impalpable", "Claras pasteurizadas", "Agua de rosas"],
-    price: 22.0,
+    price: 35.0,
     image:
-      "https://images.unsplash.com/photo-1576618148400-f54bed99fcfd?auto=format&fit=crop&w=800&q=80",
+      "/img/cupcakes13.jpeg",
+    image2:
+      "/img/cupcakes14.jpeg",
     category: "cupcakes",
   },
   {
@@ -80,8 +83,78 @@ export const FALLBACK_PRODUCTS: Product[] = [
     ingredients: ["Limones frescos", "Manteca francesa", "Yemas de huevo", "Merengue italiano"],
     price: 32.0,
     image:
-      "https://images.unsplash.com/photo-1519915028121-7d3463d20b13?auto=format&fit=crop&w=800&q=80",
+      "/img/tarta10.jpeg",
+    image2:
+      "/img/tarta11.jpeg",
     category: "tarts",
+  },
+  {
+    id: 4,
+    name: "Tarta Pastafrola de frutos rojos",
+    description: "Masa sablée crujiente, mermelada casera de frutos rojos.",
+    ingredients: ["Frutos Rojos", "Manteca francesa","Azucar", "Yemas de huevo", "Ralladura de limón"],
+    price: 37.0,
+    image:
+      "/img/tarta1.jpg",
+    image2:
+      "/img/tarta2.jpg",
+    category: "tarts",
+  },
+  {
+    id: 5,
+    name: "Marquise de frutos rojos",
+    description: "Masa de chocolate húmedo, Dulce de leche, mermelada casera de frutos rojos y frutos de decoracion.",
+    ingredients: ["Chocolate semiamargo","Frutos Rojos", "Manteca francesa","Azucar","Yemas de huevo", "Crema Batida","Dulce de leche"],
+    price: 37.0,
+    image:
+      "/img/marquise4.jpeg",
+    category: "cakes-decorados",
+  },
+  {
+    id: 6,
+    name: "Marquise Chocolate",
+    description: "Masa chocolate húmedo, crema de leche y chocolate intenso.",
+    ingredients: ["Chocolate semiamargo","Manteca francesa","Azucar", "Yemas de huevo","Crema Batida","Dulce de leche"],
+    price: 37.0,
+    image:
+      "/img/marquise3.jpeg",
+    category: "cakes-decorados",
+  },
+  {
+    id: 7,
+    name: "Tiramisú",
+    description: "Postre Italiano de vainillas humedas, café, crema de leche.",
+    ingredients: ["vainilla","Café","Azucar", "Cacao","Crema Batida","Dulce de leche"],
+    price: 27.0,
+    image:
+      "/img/postre10.jpeg",
+    image2:
+      "/img/postre11.jpeg",
+    category: "desserts",
+  },
+  {
+    id: 8,
+    name: "Chiskey de frutos rojos",
+    description: "Masa sablée crujiente, mermelada casera de frutos rojos.",
+    ingredients: ["Frutos Rojos", "Manteca francesa","Azucar","Queso crema"],
+    price: 30.0,
+    image:
+      "/img/postre12.jpeg",
+    image2:
+      "/img/postre13.jpeg",
+    category: "desserts",
+  },
+  {
+    id: 9,
+    name: "Brownie",
+    description: "Masa chocolate húmedo, merengue italiano.",
+    ingredients: ["Chocolate semiamargo", "Manteca francesa","Azucar","Huevo","Nueces picadas"],
+    price: 27.0,
+    image:
+      "/img/brownie.jpeg",
+    image2:
+      "/img/brownie2.jpeg",
+    category: "brownies-decorados",
   },
 ];
 
@@ -98,9 +171,7 @@ export const FALLBACK_GALLERY: GalleryImage[] = [
   { id: 9, src: "/img/torta8.jpg", alt: "Torta artesanal 9", category: "cakes", likes: 0 },
   { id: 10, src: "/img/torta9.jpg", alt: "Torta artesanal 10", category: "cakes", likes: 0 },
   { id: 11, src: "/img/cumple1.jpg", alt: "Torta especial de cumpleaños 1", category: "cakes-decorados", likes: 0 },
-  { id: 12, src: "/img/cumple2.jpg", alt: "Torta especial de cumpleaños 2", category: "cakes-decorados", likes: 0 },
   { id: 13, src: "/img/cumple3.jpg", alt: "Torta especial de cumpleaños 3", category: "cakes-decorados", likes: 0 },
-  { id: 14, src: "/img/cumple4.jpg", alt: "Torta especial de cumpleaños 4", category: "cakes-decorados", likes: 0 },
   { id: 15, src: "/img/cumple5.jpg", alt: "Torta especial de cumpleaños 5", category: "cakes-decorados", likes: 0 },
   { id: 16, src: "/img/boda1.jpg", alt: "Torta de boda 1", category: "wedding", likes: 0 },
   { id: 17, src: "/img/boda2.jpg", alt: "Torta de boda 2", category: "wedding", likes: 0 },
@@ -130,7 +201,6 @@ export const FALLBACK_GALLERY: GalleryImage[] = [
   { id: 41, src: "/img/mesa11.jpg", alt: "Mesa dulce 11", category: "dessert-tables", likes: 0 },
   { id: 42, src: "/img/frio1.jpg", alt: "Sándwiches fríos 1", category: "cold-sandwiches", likes: 0 },
   { id: 43, src: "/img/frio2.jpg", alt: "Sándwiches fríos 2", category: "cold-sandwiches", likes: 0 },
-  { id: 44, src: "/img/frio3.jpg", alt: "Sándwiches fríos 3", category: "cold-sandwiches", likes: 0 },
   { id: 45, src: "/img/frio4.jpg", alt: "Sándwiches fríos 4", category: "cold-sandwiches", likes: 0 },
 ];
 
@@ -169,3 +239,64 @@ export const FALLBACK_REVIEWS: Review[] = [
     createdAt: new Date().toISOString(),
   },
 ];
+
+export const DISMISSED_PLACEHOLDERS_KEY =
+  "analia_dismissed_placeholder_products";
+
+export type CatalogProduct = Product & {
+  isPlaceholder?: boolean;
+  placeholderId?: number;
+};
+
+/** Returns placeholder product IDs that were retired or deleted by an admin. */
+export function getDismissedPlaceholderIds(): number[] {
+  try {
+    const raw = localStorage.getItem(DISMISSED_PLACEHOLDERS_KEY);
+    return raw ? JSON.parse(raw) : [];
+  } catch {
+    return [];
+  }
+}
+
+/** Marks a placeholder product ID as dismissed so it is not shown again. */
+export function dismissPlaceholderId(id: number): void {
+  try {
+    const current = getDismissedPlaceholderIds();
+    if (!current.includes(id)) {
+      localStorage.setItem(
+        DISMISSED_PLACEHOLDERS_KEY,
+        JSON.stringify([...current, id])
+      );
+    }
+  } catch {
+    // Ignore storage errors
+  }
+}
+
+/**
+ * Merges database products with fixed `FALLBACK_PRODUCTS`, omitting any
+ * placeholder that was already saved to the database (matched by name) or dismissed.
+ */
+export function mergeWithFallbackProducts(
+  dbProducts: Product[]
+): CatalogProduct[] {
+  const dismissed = getDismissedPlaceholderIds();
+  const existingNames = new Set(
+    dbProducts.map((p) => p.name.trim().toLowerCase())
+  );
+
+  const placeholders: CatalogProduct[] = FALLBACK_PRODUCTS.filter(
+    (fp) =>
+      !dismissed.includes(fp.id) &&
+      !existingNames.has(fp.name.trim().toLowerCase())
+  ).map((fp) => ({
+    ...fp,
+    id: -fp.id, // Synthetic negative ID to avoid colliding with SQLite IDs
+    stock: fp.stock ?? 10,
+    isActive: fp.isActive ?? true,
+    isPlaceholder: true,
+    placeholderId: fp.id,
+  }));
+
+  return [...dbProducts, ...placeholders];
+}

@@ -7,6 +7,7 @@
  */
 import React, { useEffect, useState } from "react";
 import { Plus, Trash2, Save, Image as ImageIcon, Pencil } from "lucide-react";
+import { useSiteSettings } from "../../context/SiteSettingsContext";
 import {
   createPromotion,
   deletePromotion,
@@ -24,6 +25,7 @@ import { Textarea } from "../../components/ui/textarea";
 import { MediaPickerModal } from "../../components/admin/MediaPickerModal";
 
 export const ContentPromotionsPage: React.FC = () => {
+  const { refreshSettings } = useSiteSettings();
   const [banners, setBanners] = useState<PromotionBanner[]>([]);
   const [settingsMap, setSettingsMap] = useState<Record<string, string>>({});
   const [savedMsg, setSavedMsg] = useState("");
@@ -74,6 +76,7 @@ export const ContentPromotionsPage: React.FC = () => {
         group: k.group,
       }))
     );
+    await refreshSettings();
     setSavedMsg("Textos institucionales guardados.");
     setTimeout(() => setSavedMsg(""), 3000);
   };

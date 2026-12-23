@@ -17,12 +17,14 @@ import {
   loginAdmin,
   TOKEN_STORAGE_KEY,
   USER_STORAGE_KEY,
+  verifyRecoveryCode,
 } from "../services/adminApi";
 
 interface AuthContextValue {
   user: AdminUser | null;
   loading: boolean;
   login: (email: string, password: string) => Promise<void>;
+  loginWithRecoveryCode: (email: string, code: string) => Promise<void>;
   logout: () => void;
   hasRole: (...roles: UserRole[]) => boolean;
 }
@@ -70,6 +72,17 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({
     setUser(data.user);
   };
 
+  /**
+   * Authenticates using a 6-digit email recovery code (`/api/auth/verify-recovery-code`)
+   * and persists the returned JWT + user profile so the user can access `/admin/settings`.
+   */
+  const loginWithRecoveryCode = async (email: string, code: string) => {
+    const data = await verifyRecoveryCode(email, code);
+    localStorage.setItem(TOKEN_STORAGE_KEY, data.token);
+    localStorage.setItem(USER_STORAGE_KEY, JSON.stringify(data.user));
+    setUser(data.user);
+  };
+
   /** Clears stored JWT and user profile, signing the user out. */
   const logout = () => {
     localStorage.removeItem(TOKEN_STORAGE_KEY);
@@ -84,7 +97,9 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({
   };
 
   return (
-    <AuthContext.Provider value={{ user, loading, login, logout, hasRole }}>
+    <AuthContext.Provider
+      value={{ user, loading, login, loginWithRecoveryCode, logout, hasRole }}
+    >
       {children}
     </AuthContext.Provider>
   );

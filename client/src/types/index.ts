@@ -2,13 +2,16 @@
  * Shared TypeScript Interfaces for Analia Pasteleria
  */
 
-/** Product category identifiers */
+/** Product category identifiers (aligned with SHOP_CATEGORIES in data/placeholders.ts) */
 export type ProductCategory =
   | "cakes"
   | "cupcakes"
   | "tarts"
   | "wedding"
-  | "cold-sandwiches";
+  | "cold-sandwiches"
+  | "cakes-decorados"
+  | "desserts"
+  | "brownies-decorados";
 
 /** Gallery category identifiers */
 export type GalleryCategory =
@@ -22,7 +25,12 @@ export type GalleryCategory =
   | "dessert-tables"
   | "cold-sandwiches";
 
-/** Product displayed in the Shop */
+/**
+ * Product displayed in the Shop.
+ * Image Storage Note:
+ * - Uploaded images are saved in `server/uploads/` and served at `/uploads/<filename>`.
+ * - Static fallback images live in `client/public/img/`.
+ */
 export interface Product {
   id: number;
   name: string;
@@ -30,6 +38,7 @@ export interface Product {
   ingredients: string[];
   price: number;
   image: string;
+  image2?: string;
   category: ProductCategory;
   stock?: number;
   isActive?: boolean;
@@ -51,12 +60,13 @@ export interface OrderInfo {
   deliveryMethod: "pickup" | "shipping";
 }
 
-/** Image displayed in the Gallery section */
+/** Image or video displayed in the Gallery section */
 export interface GalleryImage {
   id: number;
   src: string;
   alt: string;
   category: GalleryCategory;
+  mediaType?: "image" | "video";
   likes: number;
   isLiked?: boolean;
 }

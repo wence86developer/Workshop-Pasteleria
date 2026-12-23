@@ -7,7 +7,10 @@
 import React, { useEffect, useState } from "react";
 import { useSearchParams } from "react-router-dom";
 import { Search } from "lucide-react";
-import { FALLBACK_PRODUCTS, SHOP_CATEGORIES } from "../data/placeholders";
+import {
+  mergeWithFallbackProducts,
+  SHOP_CATEGORIES,
+} from "../data/placeholders";
 import { fetchProducts } from "../services/api";
 import { useScrollReveal } from "../hooks/useScrollReveal";
 import { Product } from "../types";
@@ -34,15 +37,13 @@ export const ShopPage: React.FC = () => {
     setSearchQuery(searchParams.get("q") || "");
   }, [searchParams]);
 
-  // Load products from backend API
+  // Load products from backend API and merge active placeholder products
   useEffect(() => {
     let active = true;
     fetchProducts()
+      .catch(() => [] as Product[])
       .then((data) => {
-        if (active) setProducts(data);
-      })
-      .catch(() => {
-        if (active) setProducts(FALLBACK_PRODUCTS);
+        if (active) setProducts(mergeWithFallbackProducts(data));
       })
       .finally(() => {
         if (active) setLoading(false);
@@ -124,11 +125,11 @@ export const ShopPage: React.FC = () => {
 
         {/* Products Grid */}
         {loading ? (
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
-            {[1, 2, 3, 4].map((n) => (
+          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8">
+            {[1, 2, 3].map((n) => (
               <div
                 key={n}
-                className="h-80 rounded-lg bg-white/60 animate-pulse border border-blush/30"
+                className="h-96 rounded-lg bg-white/60 animate-pulse border border-blush/30"
               />
             ))}
           </div>

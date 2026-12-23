@@ -11,6 +11,7 @@ export interface LogActivityParams {
     | "order"
     | "article"
     | "media"
+    | "gallery"
     | "contact"
     | "settings"
     | "user"

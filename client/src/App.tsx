@@ -15,6 +15,7 @@ import { CartProvider } from "./context/CartContext";
 import { LikesProvider } from "./context/LikesContext";
 import { ReviewsProvider } from "./context/ReviewsContext";
 import { AuthProvider } from "./context/AuthContext";
+import { SiteSettingsProvider } from "./context/SiteSettingsContext";
 import { Navbar } from "./components/layout/Navbar";
 import { Footer } from "./components/layout/Footer";
 import { ScrollToTop } from "./components/layout/ScrollToTop";
@@ -33,6 +34,7 @@ import { AnalyticsPage } from "./pages/admin/AnalyticsPage";
 import { ArticlesPage } from "./pages/admin/ArticlesPage";
 import { ArticleEditorPage } from "./pages/admin/ArticleEditorPage";
 import { MediaLibraryPage } from "./pages/admin/MediaLibraryPage";
+import { GalleryPage } from "./pages/admin/GalleryPage";
 import { ContentPromotionsPage } from "./pages/admin/ContentPromotionsPage";
 import { ContactsPage } from "./pages/admin/ContactsPage";
 import { UsersPage } from "./pages/admin/UsersPage";
@@ -113,6 +115,14 @@ const AppRoutes: React.FC = () => {
             }
           />
           <Route
+            path="gallery"
+            element={
+              <ProtectedRoute allowedRoles={["admin"]}>
+                <GalleryPage />
+              </ProtectedRoute>
+            }
+          />
+          <Route
             path="contacts"
             element={
               <ProtectedRoute allowedRoles={["admin", "editor", "order_manager"]}>
@@ -131,7 +141,9 @@ const AppRoutes: React.FC = () => {
           <Route
             path="settings"
             element={
-              <ProtectedRoute allowedRoles={["admin", "editor"]}>
+              <ProtectedRoute
+                allowedRoles={["admin", "editor", "author", "order_manager"]}
+              >
                 <SettingsPage />
               </ProtectedRoute>
             }
@@ -170,15 +182,17 @@ const AppRoutes: React.FC = () => {
 function App() {
   return (
     <AuthProvider>
-      <CartProvider>
-        <LikesProvider>
-          <ReviewsProvider>
-            <Router>
-              <AppRoutes />
-            </Router>
-          </ReviewsProvider>
-        </LikesProvider>
-      </CartProvider>
+      <SiteSettingsProvider>
+        <CartProvider>
+          <LikesProvider>
+            <ReviewsProvider>
+              <Router>
+                <AppRoutes />
+              </Router>
+            </ReviewsProvider>
+          </LikesProvider>
+        </CartProvider>
+      </SiteSettingsProvider>
     </AuthProvider>
   );
 }

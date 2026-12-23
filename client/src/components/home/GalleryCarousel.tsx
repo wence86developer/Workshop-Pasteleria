@@ -33,7 +33,7 @@ export const GalleryCarousel: React.FC<GalleryCarouselProps> = ({
   if (images.length === 0) {
     return (
       <p className="text-center text-gray-500 py-10">
-        No hay imágenes en esta categoría aún. ¡Sé la primera persona en subir una!
+        No hay elementos en esta categoría aún.
       </p>
     );
   }

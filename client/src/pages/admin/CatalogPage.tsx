@@ -1,44 +1,70 @@
 /**
  * CatalogPage (/admin/catalog)
  *
- * Full CRUD interface for bakery products (cakes, cupcakes, tarts, etc.).
+ * Full CRUD interface for bakery products (cakes, cupcakes, tarts, marquise,
+ * desserts, special brownies, etc.).
  * Supports editing product text (name, description, comma-separated ingredients),
- * pricing, stock levels, visibility, and selecting/uploading product images
- * via `MediaPickerModal` or direct URL input.
+ * pricing, stock levels, visibility, and selecting/uploading up to two product images
+ * via `MediaPickerModal`, direct file upload, or URL input.
+ *
+ * Image Storage Note:
+ * - Uploaded files are sent to `POST /api/media/upload` and saved on disk in
+ *   `server/uploads/` (served statically at `/uploads/<filename>`), with metadata
+ *   recorded in the SQLite `MediaItem` table.
+ * - Static fallback images are stored in `client/public/img/`.
  */
 import React, { useEffect, useState } from "react";
-import { Plus, Pencil, Trash2, Search, Image as ImageIcon } from "lucide-react";
+import {
+  Plus,
+  Pencil,
+  Trash2,
+  Search,
+  Image as ImageIcon,
+  Upload,
+  X,
+} from "lucide-react";
 import {
   createProduct,
   deleteProduct,
   fetchAdminProducts,
   resolveMediaUrl,
   updateProduct,
+  uploadMediaFiles,
 } from "../../services/adminApi";
 import { Product, ProductCategory } from "../../types";
+import {
+  CatalogProduct,
+  dismissPlaceholderId,
+  mergeWithFallbackProducts,
+} from "../../data/placeholders";
 import { Button } from "../../components/ui/button";
 import { Input } from "../../components/ui/input";
 import { Label } from "../../components/ui/label";
 import { Textarea } from "../../components/ui/textarea";
 import { MediaPickerModal } from "../../components/admin/MediaPickerModal";
 
+/** Category IDs match `SHOP_CATEGORIES` in `src/data/placeholders.ts` so store filters stay in sync. */
 const CATEGORIES: { id: ProductCategory; label: string }[] = [
   { id: "cakes", label: "Tortas" },
-  { id: "cupcakes", label: "Cupcakes" },
-  { id: "tarts", label: "Tartas" },
   { id: "wedding", label: "Tortas de Boda" },
+  { id: "cakes-decorados", label: "Marquises" },
+  { id: "cupcakes", label: "Cupcakes" },
+  { id: "desserts", label: "Postres" },
+  { id: "brownies-decorados", label: "Brownies Especiales" },
+  { id: "tarts", label: "Tartas" },
   { id: "cold-sandwiches", label: "Sándwiches Fríos" },
 ];
 
 export const CatalogPage: React.FC = () => {
-  const [products, setProducts] = useState<Product[]>([]);
+  const [products, setProducts] = useState<CatalogProduct[]>([]);
   const [loading, setLoading] = useState(true);
   const [search, setSearch] = useState("");
   const [categoryFilter, setCategoryFilter] = useState("all");
 
   const [modalOpen, setModalOpen] = useState(false);
-  const [mediaOpen, setMediaOpen] = useState(false);
-  const [editing, setEditing] = useState<Product | null>(null);
+  const [mediaTarget, setMediaTarget] = useState<1 | 2 | null>(null);
+  const [uploadingSlot, setUploadingSlot] = useState<1 | 2 | null>(null);
+  const [editing, setEditing] = useState<CatalogProduct | null>(null);
 
   const [name, setName] = useState("");
   const [description, setDescription] = useState("");
@@ -46,15 +72,26 @@ export const CatalogPage: React.FC = () => {
   const [stock, setStock] = useState("10");
   const [category, setCategory] = useState<ProductCategory>("cakes");
   const [image, setImage] = useState("");
+  const [image2, setImage2] = useState("");
   const [ingredientsText, setIngredientsText] = useState("");
   const [isActive, setIsActive] = useState(true);
   const [saving, setSaving] = useState(false);
+  const [feedback, setFeedback] = useState<{
+    type: "info" | "error";
+    text: string;
+  } | null>(null);
 
-  /** Loads all products (including hidden/inactive ones) for admin management. */
+  /**
+   * Loads all database products and merges fixed `FALLBACK_PRODUCTS` from
+   * `placeholders.ts` that are not yet in the database or dismissed.
+   */
   const loadProducts = () => {
     setLoading(true);
     fetchAdminProducts()
-      .then(setProducts)
+      .catch(() => [] as Product[])
+      .then((dbProducts) => {
+        setProducts(mergeWithFallbackProducts(dbProducts));
+      })
       .finally(() => setLoading(false));
   };
 
@@ -71,13 +108,14 @@ export const CatalogPage: React.FC = () => {
     setStock("10");
     setCategory("cakes");
     setImage("");
+    setImage2("");
     setIngredientsText("");
     setIsActive(true);
     setModalOpen(true);
   };
 
-  /** Populates the modal with an existing product's text, stock, and image URL for editing. */
-  const openEdit = (p: Product) => {
+  /** Populates the modal with an existing product's text, stock, and up to 2 image URLs for editing. */
+  const openEdit = (p: CatalogProduct) => {
     setEditing(p);
     setName(p.name);
     setDescription(p.description);
@@ -85,12 +123,31 @@ export const CatalogPage: React.FC = () => {
     setStock(String(p.stock ?? 10));
     setCategory(p.category);
     setImage(p.image);
+    setImage2(p.image2 || "");
     setIngredientsText((p.ingredients || []).join(", "));
     setIsActive(p.isActive ?? true);
     setModalOpen(true);
   };
 
-  /** Saves new or edited product text, pricing, stock, and image URL to SQLite. */
+  /** Uploads a local image file directly to `server/uploads/` and assigns its `/uploads/...` URL to slot 1 or 2. */
+  const handleDirectUpload = async (
+    slot: 1 | 2,
+    files: FileList | null
+  ) => {
+    if (!files?.length) return;
+    setUploadingSlot(slot);
+    try {
+      const uploaded = await uploadMediaFiles([files[0]]);
+      if (uploaded[0]?.url) {
+        if (slot === 1) setImage(uploaded[0].url);
+        else setImage2(uploaded[0].url);
+      }
+    } finally {
+      setUploadingSlot(null);
+    }
+  };
+
+  /** Saves new or edited product text, pricing, stock, and up to 2 image URLs to SQLite. */
   const handleSave = async (e: React.FormEvent) => {
     e.preventDefault();
     setSaving(true);
@@ -101,6 +158,7 @@ export const CatalogPage: React.FC = () => {
       stock: parseInt(stock, 10) || 0,
       category,
       image: image || "/img/torta0.png",
+      image2: image2.trim(),
       // Convert comma-separated ingredient text into an array
       ingredients: ingredientsText
         .split(",")
@@ -111,7 +169,15 @@ export const CatalogPage: React.FC = () => {
 
     try {
       if (editing) {
-        await updateProduct(editing.id, payload);
+        if (editing.isPlaceholder) {
+          // Promote edited placeholder product into SQLite and retire the static placeholder row
+          await createProduct(payload);
+          if (editing.placeholderId !== undefined) {
+            dismissPlaceholderId(editing.placeholderId);
+          }
+        } else {
+          await updateProduct(editing.id, payload);
+        }
       } else {
         await createProduct(payload);
       }
@@ -122,11 +188,38 @@ export const CatalogPage: React.FC = () => {
     }
   };
 
-  /** Deletes a product (or soft-deactivates it on the server if it has historical orders). */
-  const handleDelete = async (p: Product) => {
-    if (!window.confirm(`¿Eliminar o desactivar "${p.name}"?`)) return;
-    await deleteProduct(p.id);
-    loadProducts();
+  /** Deletes a product (or permanently removes an already-hidden product). */
+  const handleDelete = async (p: CatalogProduct) => {
+    const confirmMsg = p.isPlaceholder
+      ? `¿Eliminar "${p.name}" del catálogo?`
+      : p.isActive === false
+      ? `¿Eliminar definitivamente "${p.name}" de la base de datos?`
+      : `¿Eliminar o desactivar "${p.name}"?`;
+
+    if (!window.confirm(confirmMsg)) return;
+    setFeedback(null);
+
+    if (p.isPlaceholder) {
+      if (p.placeholderId !== undefined) {
+        dismissPlaceholderId(p.placeholderId);
+      }
+      setProducts((prev) => prev.filter((item) => item.id !== p.id));
+      setFeedback({ type: "info", text: `Producto "${p.name}" eliminado.` });
+      return;
+    }
+
+    try {
+      const res = await deleteProduct(p.id);
+      if (res?.message) {
+        setFeedback({ type: "info", text: res.message });
+      }
+      loadProducts();
+    } catch (err: unknown) {
+      const msg =
+        (err as { response?: { data?: { error?: string } } })?.response?.data
+          ?.error || "No se pudo eliminar el producto.";
+      setFeedback({ type: "error", text: msg });
+    }
   };
 
   const filtered = products.filter((p) => {
@@ -157,6 +250,26 @@ export const CatalogPage: React.FC = () => {
       </div>
 
       {/* Filters */}
+      {feedback && (
+        <div
+          className={`px-4 py-3 rounded-xl border text-xs flex items-center justify-between ${
+            feedback.type === "error"
+              ? "bg-red-50 border-red-200 text-red-700"
+              : "bg-amber-50 border-amber-200 text-amber-800"
+          }`}
+        >
+          <span>{feedback.text}</span>
+          <button
+            type="button"
+            onClick={() => setFeedback(null)}
+            className="ml-3 text-gray-500 hover:text-gray-800"
+            aria-label="Cerrar aviso"
+          >
+            <X size={14} />
+          </button>
+        </div>
+      )}
+
       <div className="bg-white p-4 rounded-xl border border-blush/40 flex flex-col sm:flex-row gap-3">
         <div className="relative flex-1">
           <Search
@@ -209,7 +322,14 @@ export const CatalogPage: React.FC = () => {
                         className="w-11 h-11 rounded-lg object-cover border border-blush/40 shrink-0"
                       />
                       <div>
-                        <p className="font-semibold text-gray-900">{p.name}</p>
+                        <div className="flex items-center gap-2">
+                          <p className="font-semibold text-gray-900">{p.name}</p>
+                          {p.isPlaceholder && (
+                            <span className="px-1.5 py-0.5 rounded text-[10px] font-medium bg-amber-100 text-amber-800">
+                              Placeholder
+                            </span>
+                          )}
+                        </div>
                         <p className="text-xs text-gray-500 line-clamp-1 max-w-xs">
                           {p.description}
                         </p>
@@ -350,22 +470,93 @@ export const CatalogPage: React.FC = () => {
                 />
               </div>
 
-              <div>
-                <Label>Imagen de alta calidad (URL o Biblioteca)</Label>
-                <div className="flex gap-2 mt-1">
-                  <Input
-                    value={image}
-                    onChange={(e) => setImage(e.target.value)}
-                    placeholder="/uploads/... o https://..."
-                  />
-                  <Button
-                    type="button"
-                    variant="outline"
-                    onClick={() => setMediaOpen(true)}
-                  >
-                    <ImageIcon size={16} className="mr-1.5" />
-                    Biblioteca
-                  </Button>
+              {/* Up to 2 product images — stored in server/uploads/ (via /api/media/upload) or external/static URLs */}
+              <div className="space-y-3">
+                <div>
+                  <Label>Imagen 1 — Principal (URL, Biblioteca o Subir)</Label>
+                  <div className="flex gap-2 mt-1">
+                    <Input
+                      value={image}
+                      onChange={(e) => setImage(e.target.value)}
+                      placeholder="/uploads/... o https://..."
+                    />
+                    <Button
+                      type="button"
+                      variant="outline"
+                      onClick={() => setMediaTarget(1)}
+                    >
+                      <ImageIcon size={16} className="mr-1.5" />
+                      Biblioteca
+                    </Button>
+                    <label className="cursor-pointer">
+                      <input
+                        type="file"
+                        accept="image/*"
+                        className="hidden"
+                        onChange={(e) => handleDirectUpload(1, e.target.files)}
+                      />
+                      <span className="inline-flex items-center justify-center h-10 px-3 rounded-lg border border-rose text-rose text-xs font-medium hover:bg-blush/20 transition-colors">
+                        <Upload size={14} className="mr-1" />
+                        {uploadingSlot === 1 ? "Subiendo..." : "Subir"}
+                      </span>
+                    </label>
+                  </div>
+                  {image && (
+                    <img
+                      src={resolveMediaUrl(image)}
+                      alt="Vista previa 1"
+                      className="mt-2 h-16 w-24 object-cover rounded-lg border border-blush/40"
+                    />
+                  )}
+                </div>
+
+                <div>
+                  <Label>Imagen 2 — Opcional para sub-carrusel (máx. 2 imágenes)</Label>
+                  <div className="flex gap-2 mt-1">
+                    <Input
+                      value={image2}
+                      onChange={(e) => setImage2(e.target.value)}
+                      placeholder="/uploads/... o https://... (opcional)"
+                    />
+                    <Button
+                      type="button"
+                      variant="outline"
+                      onClick={() => setMediaTarget(2)}
+                    >
+                      <ImageIcon size={16} className="mr-1.5" />
+                      Biblioteca
+                    </Button>
+                    <label className="cursor-pointer">
+                      <input
+                        type="file"
+                        accept="image/*"
+                        className="hidden"
+                        onChange={(e) => handleDirectUpload(2, e.target.files)}
+                      />
+                      <span className="inline-flex items-center justify-center h-10 px-3 rounded-lg border border-rose text-rose text-xs font-medium hover:bg-blush/20 transition-colors">
+                        <Upload size={14} className="mr-1" />
+                        {uploadingSlot === 2 ? "Subiendo..." : "Subir"}
+                      </span>
+                    </label>
+                    {image2 && (
+                      <Button
+                        type="button"
+                        variant="ghost"
+                        size="icon"
+                        title="Quitar imagen 2"
+                        onClick={() => setImage2("")}
+                      >
+                        <X size={16} />
+                      </Button>
+                    )}
+                  </div>
+                  {image2 && (
+                    <img
+                      src={resolveMediaUrl(image2)}
+                      alt="Vista previa 2"
+                      className="mt-2 h-16 w-24 object-cover rounded-lg border border-blush/40"
+                    />
+                  )}
                 </div>
               </div>
 
@@ -396,9 +587,12 @@ export const CatalogPage: React.FC = () => {
       )}
 
       <MediaPickerModal
-        open={mediaOpen}
-        onClose={() => setMediaOpen(false)}
-        onSelect={(url) => setImage(url)}
+        open={mediaTarget !== null}
+        onClose={() => setMediaTarget(null)}
+        onSelect={(url) => {
+          if (mediaTarget === 1) setImage(url);
+          if (mediaTarget === 2) setImage2(url);
+        }}
       />
     </div>
   );

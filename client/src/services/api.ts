@@ -81,7 +81,10 @@ export interface CreateOrderPayload extends OrderInfo {
 /** Order submission response from backend */
 export interface CreateOrderResponse {
   orderId: number;
+  status?: string;
   message: string;
+  emailSent?: boolean;
+  whatsappSent?: boolean;
   whatsappUrl: string;
   mailtoUrl: string;
 }

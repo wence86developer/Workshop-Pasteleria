@@ -7,14 +7,13 @@
 import React, { createContext, useContext, useEffect, useState } from "react";
 import { FALLBACK_GALLERY } from "../data/placeholders";
 import { fetchGalleryImages, toggleImageLike } from "../services/api";
-import { GalleryCategory, GalleryImage } from "../types";
+import { GalleryImage } from "../types";
 
 interface LikesContextType {
   images: GalleryImage[];
   likedIds: number[];
   loading: boolean;
   toggleLike: (imageId: number) => Promise<void>;
-  addUserImage: (image: { src: string; alt: string; category: GalleryCategory }) => void;
 }
 
 const LikesContext = createContext<LikesContextType | undefined>(undefined);
@@ -97,26 +96,9 @@ export const LikesProvider: React.FC<{ children: React.ReactNode }> = ({ childre
     }
   };
 
-  /** Allow users to upload/share their own creation image into the gallery */
-  const addUserImage = (newImg: {
-    src: string;
-    alt: string;
-    category: GalleryCategory;
-  }) => {
-    const created: GalleryImage = {
-      id: Date.now(),
-      src: newImg.src,
-      alt: newImg.alt,
-      category: newImg.category,
-      likes: 1,
-    };
-    setImages((prev) => [created, ...prev]);
-    setLikedIds((prev) => [...prev, created.id]);
-  };
-
   return (
     <LikesContext.Provider
-      value={{ images, likedIds, loading, toggleLike, addUserImage }}
+      value={{ images, likedIds, loading, toggleLike }}
     >
       {children}
     </LikesContext.Provider>

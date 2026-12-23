@@ -7,9 +7,11 @@
  * that scrolls smoothly to the Gallery section.
  */
 import React from "react";
+import { useSiteSettings } from "../../context/SiteSettingsContext";
 import { Button } from "../ui/button";
 
 export const HeroSection: React.FC = () => {
+  const { settings } = useSiteSettings();
   const scrollToGallery = () => {
     const galleryEl = document.getElementById("gallery");
     galleryEl?.scrollIntoView({ behavior: "smooth" });
@@ -36,20 +38,18 @@ export const HeroSection: React.FC = () => {
       {/* Dark gradient overlay for contrast */}
       <div className="absolute inset-0 bg-gradient-to-b from-black/50 via-black/35 to-black/55" />
 
-      {/* Hero Foreground Content */}
+      {/* Hero Foreground Content (dynamically driven by /admin/content) */}
       <div className="relative z-10 max-w-4xl mx-auto px-4 text-center text-white">
         <p className="text-sm sm:text-base uppercase tracking-[0.25em] text-blush font-medium mb-4">
-          Descubrí nuestra pastelería artesanal
+          {settings.hero_eyebrow}
         </p>
 
         <h1 className="text-4xl sm:text-6xl lg:text-7xl font-bold tracking-tight leading-tight mb-6">
-          Emociones en un bocado <br className="hidden sm:block" />
-          Es una celebración
+          {settings.hero_title}
         </h1>
 
         <p className="text-base sm:text-lg text-white/90 max-w-2xl mx-auto mb-10 font-light">
-          Tortas de autor, cupcakes, tartas y mesas dulces elaboradas con ingredientes
-          100% naturales para hacer inolvidable cada momento especial.
+          {settings.hero_subtitle}
         </p>
 
         {/* Transparent CTA button with white border, white text & pink hover shadow */}

@@ -8,6 +8,7 @@ import React, { useState } from "react";
 import { Heart, Share2, Check } from "lucide-react";
 import { GalleryImage } from "../../types";
 import { cn } from "../../lib/utils";
+import { resolveMediaUrl } from "../../services/adminApi";
 
 interface ImageCardProps {
   image: GalleryImage;
@@ -66,14 +67,25 @@ export const ImageCard: React.FC<ImageCardProps> = ({
 
   return (
     <article className="group relative overflow-hidden rounded-lg bg-white shadow-md card-hover-lift">
-      {/* Image with zoom effect on hover */}
-      <div className="aspect-[4/3] overflow-hidden">
-        <img
-          src={image.src}
-          alt={image.alt}
-          loading="lazy"
-          className="w-full h-full object-cover transition-transform duration-500 group-hover:scale-110"
-        />
+      {/* Image or Video */}
+      <div className="aspect-[4/3] overflow-hidden bg-black/5">
+        {image.mediaType === "video" ? (
+          <video
+            src={resolveMediaUrl(image.src)}
+            controls
+            playsInline
+            preload="metadata"
+            aria-label={image.alt}
+            className="w-full h-full object-cover"
+          />
+        ) : (
+          <img
+            src={resolveMediaUrl(image.src)}
+            alt={image.alt}
+            loading="lazy"
+            className="w-full h-full object-cover transition-transform duration-500 group-hover:scale-110"
+          />
+        )}
       </div>
 
       {/* Bottom Overlay: Like Counter + Share Button */}

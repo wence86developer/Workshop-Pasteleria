@@ -2,15 +2,20 @@
  * OrderForm Component
  *
  * Collects customer details inside the Cart slide-out panel:
- * - First Name, Last Name
- * - Address (required for shipping)
- * - Phone, Email
- * - Delivery Method: In-store pickup ("pickup") or Shipping ("shipping")
- * Submits order to backend and offers Email (mailto:) or WhatsApp (wa.me) confirmation.
+ * - First Name, Last Name, Phone, Email
+ * - Delivery Method: In-store pickup ("pickup") or Home delivery ("shipping")
+ *   Home delivery is disabled whenever delivery service is inactive or outside active hours.
+ * - Submits order to backend which dispatches customer Email + WhatsApp notifications.
  */
-import React, { useState } from "react";
-import { Mail, MessageCircle, ArrowLeft, CheckCircle2 } from "lucide-react";
-import { BAKERY_INFO } from "../../data/placeholders";
+import React, { useMemo, useState } from "react";
+import {
+  Mail,
+  MessageCircle,
+  ArrowLeft,
+  CheckCircle2,
+  AlertCircle,
+} from "lucide-react";
+import { useSiteSettings } from "../../context/SiteSettingsContext";
 import { createOrder } from "../../services/api";
 import { CartItem, OrderInfo } from "../../types";
 import { Button } from "../ui/button";
@@ -24,12 +29,55 @@ interface OrderFormProps {
   onSuccess: () => void;
 }
 
+function checkDeliveryActive(
+  enabledVal?: string,
+  startStr?: string,
+  endStr?: string
+): boolean {
+  if (enabledVal !== "true") return false;
+  if (!startStr || !endStr) return true;
+
+  const [startH, startM] = startStr.split(":").map(Number);
+  const [endH, endM] = endStr.split(":").map(Number);
+  if (
+    Number.isNaN(startH) ||
+    Number.isNaN(startM) ||
+    Number.isNaN(endH) ||
+    Number.isNaN(endM)
+  ) {
+    return true;
+  }
+
+  const now = new Date();
+  const currentMinutes = now.getHours() * 60 + now.getMinutes();
+  return (
+    currentMinutes >= startH * 60 + startM &&
+    currentMinutes <= endH * 60 + endM
+  );
+}
+
 export const OrderForm: React.FC<OrderFormProps> = ({
   items,
   total,
   onBack,
   onSuccess,
 }) => {
+  const { settings } = useSiteSettings();
+
+  const isDeliveryActive = useMemo(
+    () =>
+      checkDeliveryActive(
+        settings.delivery_enabled,
+        settings.delivery_hours_start,
+        settings.delivery_hours_end
+      ),
+    [
+      settings.delivery_enabled,
+      settings.delivery_hours_start,
+      settings.delivery_hours_end,
+    ]
+  );
+
   const [form, setForm] = useState<OrderInfo>({
     firstName: "",
     lastName: "",
@@ -40,44 +88,35 @@ export const OrderForm: React.FC<OrderFormProps> = ({
   });
 
   const [submitting, setSubmitting] = useState(false);
+  const [errorMsg, setErrorMsg] = useState("");
   const [orderResult, setOrderResult] = useState<{
     orderId?: number;
+    status?: string;
+    emailSent?: boolean;
+    whatsappSent?: boolean;
     whatsappUrl: string;
     mailtoUrl: string;
   } | null>(null);
 
-  /** Build fallback WhatsApp & mailto URLs client-side if backend is offline */
-  const buildFallbackUrls = () => {
-    const itemLines = items
-      .map(
-        (i) =>
-          `• ${i.product.name} x${i.quantity} — $${(i.product.price * i.quantity).toFixed(2)}`
-      )
-      .join("\n");
-
-    const deliveryLabel =
-      form.deliveryMethod === "pickup" ? "Retiro en local" : "Envío a domicilio";
-
-    const bodyText = `Pedido — Analia Pasteleria\nCliente: ${form.firstName} ${form.lastName}\nTeléfono: ${form.phone}\nEmail: ${form.email}\nEntrega: ${deliveryLabel}\n${
-      form.deliveryMethod === "shipping" ? `Dirección: ${form.address}\n` : ""
-    }\nProductos:\n${itemLines}\n\nTotal: $${total.toFixed(2)}`;
-
-    const cleanPhone = BAKERY_INFO.whatsappNumber.replace(/\D/g, "");
-    return {
-      whatsappUrl: `https://wa.me/${cleanPhone}?text=${encodeURIComponent(bodyText)}`,
-      mailtoUrl: `mailto:${BAKERY_INFO.email}?subject=${encodeURIComponent(
-        `Nuevo Pedido de ${form.firstName} ${form.lastName}`
-      )}&body=${encodeURIComponent(bodyText)}&cc=${encodeURIComponent(form.email)}`,
-    };
-  };
-
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
+    setErrorMsg("");
+
+    const effectiveMethod = isDeliveryActive ? form.deliveryMethod : "pickup";
+    if (
+      effectiveMethod === "shipping" &&
+      (!form.address.trim() || form.address.trim().length < 5)
+    ) {
+      setErrorMsg("Por favor ingresá una dirección válida para el envío.");
+      return;
+    }
+
     setSubmitting(true);
 
     try {
       const res = await createOrder({
         ...form,
+        deliveryMethod: effectiveMethod,
         items: items.map((i) => ({
           productId: i.product.id,
           name: i.product.name,
@@ -89,12 +128,20 @@ export const OrderForm: React.FC<OrderFormProps> = ({
 
       setOrderResult({
         orderId: res.orderId,
+        status: res.status || "in_preparation",
+        emailSent: res.emailSent,
+        whatsappSent: res.whatsappSent,
         whatsappUrl: res.whatsappUrl,
         mailtoUrl: res.mailtoUrl,
       });
-    } catch {
-      // Fallback if backend is unreachable
-      setOrderResult(buildFallbackUrls());
+    } catch (err: unknown) {
+      const serverErr = (
+        err as { response?: { data?: { error?: string } } }
+      )?.response?.data?.error;
+      setErrorMsg(
+        serverErr ||
+          "No se pudo procesar el pedido en este momento. Intentá nuevamente."
+      );
     } finally {
       setSubmitting(false);
     }
@@ -106,33 +153,58 @@ export const OrderForm: React.FC<OrderFormProps> = ({
         <CheckCircle2 className="mx-auto text-green-600" size={44} />
         <div>
           <h3 className="text-lg font-bold text-gray-900">
-            ¡Pedido Registrado{orderResult.orderId ? ` #${orderResult.orderId}` : ""}!
+            ¡Pedido Confirmado{orderResult.orderId ? ` #${orderResult.orderId}` : ""}!
           </h3>
-          <p className="text-sm text-gray-600 mt-1">
-            Elegí cómo querés enviar la confirmación de tu pedido:
+          <p className="text-xs font-semibold text-rose mt-1">
+            Estado actual: En preparación
+          </p>
+          <p className="text-sm text-gray-600 mt-2">
+            Enviamos el detalle de tu compra (con imágenes, total y datos de
+            contacto) a <strong>{form.email}</strong> y una notificación por
+            WhatsApp a <strong>{form.phone}</strong>.
           </p>
         </div>
 
-        <div className="space-y-3">
+        <div className="bg-pastel-pink/50 border border-blush/50 rounded-lg p-3 text-xs text-gray-700 text-left space-y-1">
+          <p>
+            <strong>Próximos pasos:</strong> Estamos preparando tu pedido
+            artesanalmente.
+          </p>
+          <p>
+            <strong>Retiro en local:</strong> {settings.address} (
+            {settings.hours})
+          </p>
+        </div>
+
+        <div className="space-y-2.5">
           <a
             href={orderResult.whatsappUrl}
             target="_blank"
             rel="noopener noreferrer"
             onClick={onSuccess}
-            className="flex items-center justify-center gap-2 w-full py-3 px-4 rounded-lg bg-green-600 text-white font-medium hover:bg-green-700 transition-colors"
+            className="flex items-center justify-center gap-2 w-full py-2.5 px-4 rounded-lg bg-green-600 text-white text-sm font-medium hover:bg-green-700 transition-colors"
           >
-            <MessageCircle size={18} />
-            Confirmar por WhatsApp
+            <MessageCircle size={17} />
+            Escribirnos por WhatsApp
           </a>
 
           <a
             href={orderResult.mailtoUrl}
             onClick={onSuccess}
-            className="flex items-center justify-center gap-2 w-full py-3 px-4 rounded-lg bg-rose text-white font-medium hover:bg-rose/90 transition-colors"
+            className="flex items-center justify-center gap-2 w-full py-2.5 px-4 rounded-lg bg-rose text-white text-sm font-medium hover:bg-rose/90 transition-colors"
           >
-            <Mail size={18} />
-            Enviar Confirmación por Email
+            <Mail size={17} />
+            Contactar por Email
           </a>
+
+          <Button
+            type="button"
+            variant="outline"
+            onClick={onSuccess}
+            className="w-full"
+          >
+            Finalizar y Volver a la Tienda
+          </Button>
         </div>
       </div>
     );
@@ -173,11 +245,11 @@ export const OrderForm: React.FC<OrderFormProps> = ({
       </div>
 
       <div>
-        <Label htmlFor="order-phone">Teléfono</Label>
+        <Label htmlFor="order-phone">Teléfono (WhatsApp)</Label>
         <Input
           id="order-phone"
           type="tel"
-          placeholder="+54 11 ..."
+          placeholder="+54 9 11 ..."
           value={form.phone}
           onChange={(e) => setForm({ ...form, phone: e.target.value })}
           required
@@ -206,7 +278,7 @@ export const OrderForm: React.FC<OrderFormProps> = ({
             type="button"
             onClick={() => setForm({ ...form, deliveryMethod: "pickup" })}
             className={`py-2 px-3 rounded-lg text-xs font-medium border transition-colors ${
-              form.deliveryMethod === "pickup"
+              form.deliveryMethod === "pickup" || !isDeliveryActive
                 ? "bg-rose text-white border-rose"
                 : "bg-white text-gray-700 border-blush"
             }`}
@@ -215,9 +287,16 @@ export const OrderForm: React.FC<OrderFormProps> = ({
           </button>
           <button
             type="button"
-            onClick={() => setForm({ ...form, deliveryMethod: "shipping" })}
+            disabled={!isDeliveryActive}
+            onClick={() => {
+              if (isDeliveryActive) {
+                setForm({ ...form, deliveryMethod: "shipping" });
+              }
+            }}
             className={`py-2 px-3 rounded-lg text-xs font-medium border transition-colors ${
-              form.deliveryMethod === "shipping"
+              !isDeliveryActive
+                ? "bg-gray-100 text-gray-400 border-gray-200 cursor-not-allowed"
+                : form.deliveryMethod === "shipping"
                 ? "bg-rose text-white border-rose"
                 : "bg-white text-gray-700 border-blush"
             }`}
@@ -225,21 +304,34 @@ export const OrderForm: React.FC<OrderFormProps> = ({
             Envío a Domicilio
           </button>
         </div>
+        {!isDeliveryActive && (
+          <p className="mt-1.5 flex items-center gap-1.5 text-[11px] text-amber-700 bg-amber-50 border border-amber-200 rounded-md px-2.5 py-1.5">
+            <AlertCircle size={13} className="shrink-0" />
+            El envío a domicilio no se encuentra disponible actualmente. Solo
+            retiro en local.
+          </p>
+        )}
       </div>
 
-      <div>
-        <Label htmlFor="order-address">
-          Dirección {form.deliveryMethod === "pickup" ? "(opcional)" : ""}
-        </Label>
-        <Input
-          id="order-address"
-          placeholder="Calle, altura, piso/depto"
-          value={form.address}
-          onChange={(e) => setForm({ ...form, address: e.target.value })}
-          required={form.deliveryMethod === "shipping"}
-          className="mt-1"
-        />
-      </div>
+      {isDeliveryActive && form.deliveryMethod === "shipping" && (
+        <div>
+          <Label htmlFor="order-address">Dirección de Entrega</Label>
+          <Input
+            id="order-address"
+            placeholder="Calle, altura, piso/depto"
+            value={form.address}
+            onChange={(e) => setForm({ ...form, address: e.target.value })}
+            required
+            className="mt-1"
+          />
+        </div>
+      )}
+
+      {errorMsg && (
+        <div className="p-2.5 rounded-lg bg-red-50 border border-red-200 text-xs text-red-700">
+          {errorMsg}
+        </div>
+      )}
 
       <div className="pt-3 border-t border-blush/40 flex items-center justify-between text-sm font-bold">
         <span>Total a pagar:</span>
@@ -247,7 +339,7 @@ export const OrderForm: React.FC<OrderFormProps> = ({
       </div>
 
       <Button type="submit" disabled={submitting} className="w-full">
-        {submitting ? "Procesando pedido..." : "Continuar"}
+        {submitting ? "Procesando pedido..." : "Confirmar Pedido"}
       </Button>
     </form>
   );

@@ -7,7 +7,7 @@
  */
 import React, { useState } from "react";
 import { Mail, Phone, Send } from "lucide-react";
-import { BAKERY_INFO } from "../../data/placeholders";
+import { useSiteSettings } from "../../context/SiteSettingsContext";
 import { submitContactMessage } from "../../services/api";
 import { useScrollReveal } from "../../hooks/useScrollReveal";
 import { Button } from "../ui/button";
@@ -17,6 +17,7 @@ import { Label } from "../ui/label";
 import { Textarea } from "../ui/textarea";
 
 export const ContactSection: React.FC = () => {
+  const { settings } = useSiteSettings();
   const [name, setName] = useState("");
   const [email, setEmail] = useState("");
   const [phone, setPhone] = useState("");
@@ -50,7 +51,7 @@ export const ContactSection: React.FC = () => {
     } catch {
       const subject = `Consulta: ${eventType} — ${name}`;
       const body = `Nombre: ${name}\nEmail: ${email}\nTeléfono: ${phone}\nTipo de evento: ${eventType}\n\nMensaje:\n${message}`;
-      window.location.href = `mailto:${BAKERY_INFO.email}?subject=${encodeURIComponent(
+      window.location.href = `mailto:${settings.email}?subject=${encodeURIComponent(
         subject
       )}&body=${encodeURIComponent(body)}`;
     } finally {
@@ -88,10 +89,10 @@ export const ContactSection: React.FC = () => {
                 <div>
                   <h3 className="text-sm font-semibold text-gray-900">Email</h3>
                   <a
-                    href={`mailto:${BAKERY_INFO.email}`}
+                    href={`mailto:${settings.email}`}
                     className="text-xs text-gray-600 hover:text-rose break-all"
                   >
-                    {BAKERY_INFO.email}
+                    {settings.email}
                   </a>
                 </div>
               </div>
@@ -105,10 +106,10 @@ export const ContactSection: React.FC = () => {
                 <div>
                   <h3 className="text-sm font-semibold text-gray-900">Teléfono / WhatsApp</h3>
                   <a
-                    href={`tel:${BAKERY_INFO.phone.replace(/\s+/g, "")}`}
+                    href={`tel:${settings.phone.replace(/\s+/g, "")}`}
                     className="text-xs text-gray-600 hover:text-rose"
                   >
-                    {BAKERY_INFO.phone}
+                    {settings.phone}
                   </a>
                 </div>
               </div>

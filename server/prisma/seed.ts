@@ -27,9 +27,7 @@ async function seedGalleryImages() {
     { src: "/img/torta8.jpg", alt: "Torta artesanal 9", category: "cakes", likes: 0 },
     { src: "/img/torta9.jpg", alt: "Torta artesanal 10", category: "cakes", likes: 0 },
     { src: "/img/cumple1.jpg", alt: "Torta especial de cumpleaños 1", category: "cakes-decorados", likes: 0 },
-    { src: "/img/cumple2.jpg", alt: "Torta especial de cumpleaños 2", category: "cakes-decorados", likes: 0 },
     { src: "/img/cumple3.jpg", alt: "Torta especial de cumpleaños 3", category: "cakes-decorados", likes: 0 },
-    { src: "/img/cumple4.jpg", alt: "Torta especial de cumpleaños 4", category: "cakes-decorados", likes: 0 },
     { src: "/img/cumple5.jpg", alt: "Torta especial de cumpleaños 5", category: "cakes-decorados", likes: 0 },
     { src: "/img/boda1.jpg", alt: "Torta de boda 1", category: "wedding", likes: 0 },
     { src: "/img/boda2.jpg", alt: "Torta de boda 2", category: "wedding", likes: 0 },
@@ -102,11 +100,12 @@ async function main() {
         "Cacao amargo",
         "Queso crema",
         "Manteca",
+        "Azúcar",
         "Vainilla natural",
       ]),
-      price: 42.0,
+      price: 40.0,
       image:
-        "https://images.unsplash.com/photo-1586788680434-30d324b2d46f?auto=format&fit=crop&w=800&q=80",
+        "/img/torta10.jpg",
       category: "cakes",
     },
     {
@@ -183,7 +182,7 @@ async function main() {
       ]),
       price: 32.0,
       image:
-        "https://images.unsplash.com/photo-1519915028121-7d3463d20b13?auto=format&fit=crop&w=800&q=80",
+        "/img/tarta10.jpeg",
       category: "tarts",
     },
     {
@@ -229,21 +228,6 @@ async function main() {
       price: 185.0,
       image:
         "https://images.unsplash.com/photo-1535254973040-607b474cb50d?auto=format&fit=crop&w=800&q=80",
-      category: "wedding",
-    },
-    {
-      name: "Torta de Bodas Minimalista Oro",
-      description:
-        "Elegante torta de dos pisos con detalles en lámina de oro comestible y textura espatulada.",
-      ingredients: JSON.stringify([
-        "Vainilla & almendras",
-        "Ganache blanco",
-        "Oro comestible 24k",
-        "Compota de durazno",
-      ]),
-      price: 145.0,
-      image:
-        "https://images.unsplash.com/photo-1522767131594-6b7e96848fba?auto=format&fit=crop&w=800&q=80",
       category: "wedding",
     },
     {
@@ -356,9 +340,9 @@ async function main() {
   const settingsData = [
     { key: "bakery_name", value: "Analia Pasteleria", group: "general" },
     { key: "chef_name", value: "Analia Guzmán", group: "general" },
-    { key: "email", value: "info@analiapasteleria.com", group: "contact" },
-    { key: "phone", value: "+54 11 1234-5678", group: "contact" },
-    { key: "whatsapp_number", value: "+5491112345678", group: "contact" },
+    { key: "email", value: "wence86garcia@gmail.com", group: "contact" },
+    { key: "phone", value: "+54 11 5867-9980", group: "contact" },
+    { key: "whatsapp_number", value: "+5491158679980", group: "contact" },
     {
       key: "address",
       value: "Av. Presidente Castillo 1518, San Fernando Valle Catamarca, Catamarca",

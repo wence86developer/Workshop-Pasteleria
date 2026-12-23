@@ -12,15 +12,18 @@ generator client {
   provider = "prisma-client-js"
 }
 
-/// Product catalog — cakes, cupcakes, tarts, wedding cakes, cold sandwiches
+/// Product catalog — cakes, cupcakes, tarts, wedding cakes, cold sandwiches, marquise, desserts, special brownies
+/// Product images are stored on disk in `server/uploads/` (served at `/uploads/<filename>`)
+/// or as static fallback assets in `client/public/img/`.
 model Product {
   id          Int         @id @default(autoincrement())
   name        String
   description String
   ingredients String      // Stored as JSON array string: '["flour","sugar","eggs"]'
   price       Float
-  image       String      // URL or path to product image
-  category    String      // "cakes" | "cupcakes" | "tarts" | "wedding" | "cold-sandwiches"
+  image       String      // Primary image URL or path (e.g., /uploads/... or /img/...)
+  image2      String      @default("") // Optional second image URL or path for the store sub-carousel
+  category    String      // "cakes" | "cupcakes" | "tarts" | "wedding" | "cold-sandwiches" | "cakes-decorados" | "desserts" | "brownies-decorados"
   stock       Int         @default(10)
   isActive    Boolean     @default(true)
   createdAt   DateTime    @default(now())
@@ -36,12 +39,13 @@ model Review {
   createdAt DateTime @default(now())
 }
 
-/// Gallery images — organized by category, with like counters
+/// Gallery images and videos — organized by category, with like counters
 model GalleryImage {
   id        Int      @id @default(autoincrement())
-  src       String   // URL or path to the image
-  alt       String   // Alt text for accessibility
+  src       String   // URL or path to the image or video
+  alt       String   // Alt text / description for accessibility
   category  String   // "cakes" | "cakes-decorados" | "wedding" | "cupcakes" | "tarts" | "muffins" | "desserts" | "dessert-tables" | "cold-sandwiches"
+  mediaType String   @default("image") // "image" | "video"
   likes     Int      @default(0)
   createdAt DateTime @default(now())
 }
@@ -74,17 +78,19 @@ model OrderItem {
   product   Product @relation(fields: [productId], references: [id])
 }
 
-/// Admin & staff users with role-based access control
+/// Admin & staff users with role-based access control and password recovery support
 model User {
-  id           Int       @id @default(autoincrement())
-  name         String
-  email        String    @unique
-  passwordHash String
-  role         String    @default("order_manager") // "admin" | "editor" | "author" | "order_manager"
-  isActive     Boolean   @default(true)
-  articles     Article[]
-  createdAt    DateTime  @default(now())
-  updatedAt    DateTime  @updatedAt
+  id                 Int       @id @default(autoincrement())
+  name               String
+  email              String    @unique
+  passwordHash       String
+  role               String    @default("order_manager") // "admin" | "editor" | "author" | "order_manager"
+  isActive           Boolean   @default(true)
+  resetCode          String?   // Hashed 6-digit recovery code sent by email
+  resetCodeExpiresAt DateTime? // Expiration timestamp for the recovery code
+  articles           Article[]
+  createdAt          DateTime  @default(now())
+  updatedAt          DateTime  @updatedAt
 }
 
 /// CMS Articles / Blog / Promotional posts with SEO metadata

@@ -7,6 +7,7 @@ import {
   PieChart,
   FileText,
   Image as ImageIcon,
+  Images,
   Sparkles,
   Mail,
   Users,
@@ -97,6 +98,12 @@ const NAV_SECTIONS: NavSection[] = [
         to: "/admin/media",
         icon: <ImageIcon size={18} />,
         roles: ["admin", "editor", "author"],
+      },
+      {
+        label: "Galería del Sitio",
+        to: "/admin/gallery",
+        icon: <Images size={18} />,
+        roles: ["admin"],
       },
       {
         label: "Mensajes & Reservas",
